@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Like at Home</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body class="auth-page">
+  <div class="auth-bg">
+    <div class="auth-blob blob1"></div>
+    <div class="auth-blob blob2"></div>
+    <div class="auth-blob blob3"></div>
+  </div>
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-icon">🎬</div>
+      <h1 class="brand-name">Like at Home</h1>
+      <p class="brand-tagline">Regardez ensemble, où que vous soyez</p>
+    </div>
+    <div class="tab-switcher">
+      <button class="tab-btn active" onclick="showTab('login')">Connexion</button>
+      <button class="tab-btn" onclick="showTab('register')">Inscription</button>
+    </div>
+    <form id="loginForm" class="auth-form active" onsubmit="handleLogin(event)">
+      <div class="input-group">
+        <span class="input-icon">👤</span>
+        <input type="text" id="loginUser" placeholder="Nom d'utilisateur" required/>
+      </div>
+      <div class="input-group">
+        <span class="input-icon">🔒</span>
+        <input type="password" id="loginPass" placeholder="Mot de passe" required/>
+      </div>
+      <button type="submit" class="btn-primary btn-full">Se connecter</button>
+      <div id="loginError" class="error-msg hidden"></div>
+    </form>
+    <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+      <div class="input-group">
+        <span class="input-icon">👤</span>
+        <input type="text" id="regUser" placeholder="Nom d'utilisateur" required/>
+      </div>
+      <div class="input-group">
+        <span class="input-icon">🔒</span>
+        <input type="password" id="regPass" placeholder="Mot de passe" required/>
+      </div>
+      <div class="input-group">
+        <span class="input-icon">🔒</span>
+        <input type="password" id="regPass2" placeholder="Confirmer le mot de passe" required/>
+      </div>
+      <button type="submit" class="btn-primary btn-full">Créer un compte</button>
+      <div id="registerError" class="error-msg hidden"></div>
+    </form>
+  </div>
+  <script>
+    function showTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (tab==='login'&&i===0)||(tab==='register'&&i===1)));
+      document.getElementById('loginForm').classList.toggle('active', tab==='login');
+      document.getElementById('registerForm').classList.toggle('active', tab==='register');
+    }
+    async function handleLogin(e) {
+      e.preventDefault();
+      const res = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username: document.getElementById('loginUser').value, password: document.getElementById('loginPass').value })});
+      const data = await res.json();
+      if (data.ok) window.location.href='/dashboard';
+      else showError('loginError', data.msg);
+    }
+    async function handleRegister(e) {
+      e.preventDefault();
+      if (document.getElementById('regPass').value !== document.getElementById('regPass2').value) return showError('registerError','Les mots de passe ne correspondent pas');
+      const res = await fetch('/api/register', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username: document.getElementById('regUser').value, password: document.getElementById('regPass').value })});
+      const data = await res.json();
+      if (data.ok) window.location.href='/dashboard';
+      else showError('registerError', data.msg);
+    }
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg; el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+  </script>
+</body>
+</html>

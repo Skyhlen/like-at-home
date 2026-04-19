@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Like at Home – Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body class="dash-page">
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="brand-icon-sm">🎬</span>
+      <span class="nav-logo">Like at Home</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-user" id="navUser"></span>
+      <button class="btn-ghost" onclick="logout()">Déconnexion</button>
+    </div>
+  </nav>
+  <main class="dash-main">
+    <div class="dash-hero">
+      <h2>Bienvenue, <span id="heroUser" class="gradient-text"></span> 👋</h2>
+      <p>Créez une salle privée ou rejoignez celle d'un ami.</p>
+    </div>
+    <div class="dash-grid">
+      <div class="card">
+        <div class="card-icon">🎭</div>
+        <h3>Créer une salle</h3>
+        <p>Invitez jusqu'à 8 personnes pour regarder ensemble.</p>
+        <form onsubmit="createRoom(event)">
+          <div class="input-group mt">
+            <span class="input-icon">🔑</span>
+            <input type="password" id="createPass" placeholder="Mot de passe (optionnel)"/>
+          </div>
+          <button type="submit" class="btn-primary btn-full mt">Créer la salle</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-icon">🚪</div>
+        <h3>Rejoindre une salle</h3>
+        <p>Entrez le code à 4 caractères ou le lien d'invitation.</p>
+        <form onsubmit="joinRoom(event)">
+          <div class="input-group mt">
+            <span class="input-icon">🔢</span>
+            <input type="text" id="joinCode" placeholder="Code (ex: AB3X) ou lien" maxlength="36" required/>
+          </div>
+          <div class="input-group">
+            <span class="input-icon">🔑</span>
+            <input type="password" id="joinPass" placeholder="Mot de passe (si requis)"/>
+          </div>
+          <button type="submit" class="btn-primary btn-full mt">Rejoindre</button>
+        </form>
+        <div id="joinError" class="error-msg hidden"></div>
+      </div>
+    </div>
+  </main>
+  <div id="roomModal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-icon">🎉</div>
+      <h3>Salle créée !</h3>
+      <p>Partagez ce code ou ce lien avec vos amis :</p>
+      <div class="room-code" id="modalCode"></div>
+      <div class="input-group mt">
+        <input type="text" id="modalLink" readonly/>
+        <button class="btn-icon" onclick="copyLink()" title="Copier">📋</button>
+      </div>
+      <button class="btn-primary btn-full mt" onclick="goToRoom()">Entrer dans la salle</button>
+    </div>
+  </div>
+  <script>
+    let createdRoomId = '';
+    fetch('/api/me').then(r=>r.json()).then(d=>{
+      if (!d.ok) return window.location.href='/';
+      document.getElementById('navUser').textContent = d.username;
+      document.getElementById('heroUser').textContent = d.username;
+    });
+    async function createRoom(e) {
+      e.preventDefault();
+      const res = await fetch('/api/rooms/create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ password: document.getElementById('createPass').value || null })});
+      const data = await res.json();
+      if (data.ok) {
+        createdRoomId = data.roomId;
+        document.getElementById('modalCode').textContent = data.code;
+        document.getElementById('modalLink').value = `${location.origin}/room/${data.roomId}`;
+        document.getElementById('roomModal').classList.remove('hidden');
+      }
+    }
+    async function joinRoom(e) {
+      e.preventDefault();
+      let codeOrId = document.getElementById('joinCode').value.trim();
+      if (codeOrId.includes('/room/')) codeOrId = codeOrId.split('/room/')[1];
+      const res = await fetch('/api/rooms/join', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ codeOrId, password: document.getElementById('joinPass').value })});
+      const data = await res.json();
+      if (data.ok) window.location.href = `/room/${data.roomId}`;
+      else { const el = document.getElementById('joinError'); el.textContent=data.msg; el.classList.remove('hidden'); setTimeout(()=>el.classList.add('hidden'),4000); }
+    }
+    function copyLink() {
+      navigator.clipboard.writeText(document.getElementById('modalLink').value);
+      const btn = document.querySelector('.btn-icon'); btn.textContent='✅'; setTimeout(()=>btn.textContent='📋',2000);
+    }
+    function goToRoom() { window.location.href = `/room/${createdRoomId}`; }
+    async function logout() { await fetch('/api/logout',{method:'POST'}); window.location.href='/'; }
+  </script>
+</body>
+</html>
